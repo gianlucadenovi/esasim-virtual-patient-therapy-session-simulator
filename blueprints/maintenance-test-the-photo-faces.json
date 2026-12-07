@@ -1,0 +1,49 @@
+{
+    "esasim": {
+        "kind": "blueprint",
+        "flow_id": 193
+    },
+    "name": "Maintenance · Test the photo faces",
+    "description": "Run once per new photo: checks each patient's photo in avatar/photo/ for MuseTalk and makes it say a sentence (videos in the results).",
+    "published_version": 1,
+    "updated": "2026-12-06 19:33:02",
+    "graph": {
+        "nodes": [
+            {
+                "id": "photos",
+                "type": "project-assets",
+                "x": 0,
+                "y": 100,
+                "params": {
+                    "files": "avatar/photo/*"
+                },
+                "title": "Patients' photos"
+            },
+            {
+                "id": "test",
+                "type": "ws-virtual-patient-test-the-photo-faces",
+                "x": 320,
+                "y": 100,
+                "params": [],
+                "title": "Test the photo faces"
+            }
+        ],
+        "edges": [
+            {
+                "id": "photos.files>test.photos",
+                "from": {
+                    "node": "photos",
+                    "port": "files"
+                },
+                "to": {
+                    "node": "test",
+                    "port": "photos"
+                }
+            }
+        ],
+        "notes": [],
+        "dash": {
+            "items": []
+        }
+    }
+}

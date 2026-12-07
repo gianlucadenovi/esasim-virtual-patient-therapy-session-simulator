@@ -1,0 +1,33 @@
+{
+    "esasim": {
+        "kind": "blueprint",
+        "flow_id": 191
+    },
+    "name": "Maintenance · Make the face",
+    "description": "Run once: downloads the Face Cap head and keeps avatar/face.bin.gz in the project's assets.",
+    "published_version": 1,
+    "updated": "2026-12-05 18:40:57",
+    "graph": {
+        "nodes": [
+            {
+                "id": "face",
+                "type": "ws-virtual-patient-make-the-face",
+                "x": 0,
+                "y": 0,
+                "params": [],
+                "title": "Make the face",
+                "keep": {
+                    "folder": "avatar",
+                    "ports": [
+                        "face"
+                    ]
+                }
+            }
+        ],
+        "edges": [],
+        "notes": [],
+        "dash": {
+            "items": []
+        }
+    }
+}

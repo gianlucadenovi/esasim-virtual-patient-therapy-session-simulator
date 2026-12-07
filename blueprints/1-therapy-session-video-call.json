@@ -1,0 +1,214 @@
+{
+    "esasim": {
+        "kind": "blueprint",
+        "flow_id": 192
+    },
+    "name": "1 · Therapy session (video call)",
+    "description": "You and a virtual patient in a video call: your webcam and voice on one side, the patient's face and voice on the other. Transcript at the end.",
+    "published_version": 20,
+    "updated": "2026-12-07 02:57:28",
+    "graph": {
+        "nodes": [
+            {
+                "id": "photos",
+                "type": "project-assets",
+                "x": -380,
+                "y": 160,
+                "params": {
+                    "files": "avatar/photo/*"
+                },
+                "title": "Patients' photos"
+            },
+            {
+                "id": "session",
+                "type": "ws-virtual-patient-session",
+                "x": -80,
+                "y": 160,
+                "params": {
+                    "language": "English",
+                    "patient": "Marco, 34 · low mood after losing his job",
+                    "difficulty": "Ambivalent",
+                    "face": "Photo, driven (the whole face lives)",
+                    "gpus": "Auto (the best available)",
+                    "mind_node": "mind",
+                    "mind": "Local model (in this block)",
+                    "local_model": "Auto (fits the GPU)",
+                    "local_repo": "",
+                    "hf_token": "",
+                    "look": "When asked to look",
+                    "opening": false,
+                    "minutes": 50
+                },
+                "title": "Session"
+            },
+            {
+                "id": "mind",
+                "type": "ws-virtual-patient-mind-on-another-work",
+                "x": -80,
+                "y": 420,
+                "params": {
+                    "session_node": "session",
+                    "hf_token": ""
+                },
+                "title": "Patient's mind (second worker, when there is one)"
+            },
+            {
+                "id": "live",
+                "type": "telemetry",
+                "x": 300,
+                "y": 120,
+                "params": {
+                    "interval": 0.2,
+                    "channels": "patient,camera_request,transcript",
+                    "keep": 150
+                },
+                "title": "Call live (0.2 s)"
+            },
+            {
+                "id": "words",
+                "type": "telemetry",
+                "x": 300,
+                "y": 360,
+                "params": {
+                    "interval": 1,
+                    "channels": "transcript,log",
+                    "keep": 1000
+                },
+                "title": "Transcript and log (1 s)"
+            },
+            {
+                "id": "patient",
+                "type": "ws-virtual-patient",
+                "x": 640,
+                "y": 80,
+                "params": {
+                    "session_node": "session",
+                    "interrupt_ms": 350
+                },
+                "title": "Video call"
+            },
+            {
+                "id": "transcript",
+                "type": "ws-virtual-patient-transcript-or-log",
+                "x": 640,
+                "y": 320,
+                "params": {
+                    "mode": "Transcript"
+                },
+                "title": "Transcript"
+            },
+            {
+                "id": "log",
+                "type": "ws-virtual-patient-transcript-or-log",
+                "x": 640,
+                "y": 480,
+                "params": {
+                    "mode": "Log"
+                },
+                "title": "Log"
+            }
+        ],
+        "edges": [
+            {
+                "id": "photos.files>session.photos",
+                "from": {
+                    "node": "photos",
+                    "port": "files"
+                },
+                "to": {
+                    "node": "session",
+                    "port": "photos"
+                }
+            },
+            {
+                "id": "session.telemetry>live.from",
+                "from": {
+                    "node": "session",
+                    "port": "telemetry"
+                },
+                "to": {
+                    "node": "live",
+                    "port": "from"
+                }
+            },
+            {
+                "id": "mind.telemetry>live.from",
+                "from": {
+                    "node": "mind",
+                    "port": "telemetry"
+                },
+                "to": {
+                    "node": "live",
+                    "port": "from"
+                }
+            },
+            {
+                "id": "session.telemetry>words.from",
+                "from": {
+                    "node": "session",
+                    "port": "telemetry"
+                },
+                "to": {
+                    "node": "words",
+                    "port": "from"
+                }
+            },
+            {
+                "id": "live.stream>patient.live",
+                "from": {
+                    "node": "live",
+                    "port": "stream"
+                },
+                "to": {
+                    "node": "patient",
+                    "port": "live"
+                }
+            },
+            {
+                "id": "words.stream>transcript.live",
+                "from": {
+                    "node": "words",
+                    "port": "stream"
+                },
+                "to": {
+                    "node": "transcript",
+                    "port": "live"
+                }
+            },
+            {
+                "id": "words.stream>log.live",
+                "from": {
+                    "node": "words",
+                    "port": "stream"
+                },
+                "to": {
+                    "node": "log",
+                    "port": "live"
+                }
+            }
+        ],
+        "notes": [],
+        "dash": {
+            "items": {
+                "patient": {
+                    "x": 0,
+                    "y": 0,
+                    "w": 9,
+                    "h": 22
+                },
+                "transcript": {
+                    "x": 9,
+                    "y": 0,
+                    "w": 3,
+                    "h": 28
+                },
+                "log": {
+                    "x": 0,
+                    "y": 22,
+                    "w": 9,
+                    "h": 6
+                }
+            }
+        }
+    }
+}

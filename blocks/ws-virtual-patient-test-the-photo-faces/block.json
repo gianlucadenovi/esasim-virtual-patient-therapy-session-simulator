@@ -1,0 +1,84 @@
+{
+    "id": "ws-virtual-patient-test-the-photo-faces",
+    "version": "1",
+    "name": "Virtual patient · test the photo faces",
+    "category": "My blocks",
+    "icon": "camera",
+    "side": "backend",
+    "customizable": true,
+    "summary": "Checks each patient's photo for MuseTalk (face box, blended area) and makes it speak a test sentence; measures speed and GPU memory",
+    "help": "",
+    "inputs": [
+        {
+            "id": "photos",
+            "label": "Photos",
+            "type": "files",
+            "formats": [
+                "png",
+                "jpg",
+                "jpeg",
+                "webp"
+            ],
+            "help": "avatar/photo/<patient>.png from the project's assets (marco, giulia, luca, sara)"
+        }
+    ],
+    "outputs": [
+        {
+            "id": "checks",
+            "label": "Checks",
+            "type": "files",
+            "formats": [
+                "jpg"
+            ],
+            "help": "check-<name>.jpg: the face box and the blended area; mouth-<name>.jpg: six frames of the mouth"
+        },
+        {
+            "id": "videos",
+            "label": "Videos",
+            "type": "files",
+            "formats": [
+                "webm"
+            ],
+            "help": "talk-<name>.webm: the photo speaking a sentence, with sound"
+        },
+        {
+            "id": "speed",
+            "label": "Speed",
+            "type": "metrics",
+            "formats": [
+                "json"
+            ],
+            "help": "Frames per second, the size of the live video pieces, GPU memory"
+        }
+    ],
+    "params": [],
+    "hardware": [
+        "nvidia"
+    ],
+    "packages": [
+        "torch[cuda]",
+        "diffusers==0.32.2",
+        "transformers==4.47.1",
+        "huggingface_hub>=0.26,<1.0",
+        "tokenizers>=0.21,<0.22",
+        "kokoro>=0.9.4",
+        "misaki[en]>=0.9.4",
+        "av",
+        "opencv-python",
+        "numpy",
+        "accelerate",
+        "safetensors",
+        "soundfile"
+    ],
+    "inner": [
+        {
+            "id": "talk",
+            "block": "ws-musetalk-talker",
+            "version": 7,
+            "title": "MuseTalk"
+        }
+    ],
+    "esasim": {
+        "version": 11
+    }
+}

@@ -1,0 +1,328 @@
+{
+    "id": "ws-virtual-patient-session",
+    "version": "1",
+    "name": "Virtual patient session",
+    "category": "AI",
+    "icon": "brain",
+    "side": "backend",
+    "customizable": true,
+    "summary": "A live spoken therapy session with a simulated client: Whisper listens (in the browser), a local model plays the case with affect, Kokoro speaks, the patient's photo lives and talks; interruptions, tr",
+    "help": "Start it from the Virtual patient call view (Start session): the view sets the patient, language, openness and model. Its Live telemetry goes through a Telemetry block (channels patient,camera_request, every 0.2 s) to the call view, and through a second one (channels transcript,log,patient, every 1 s) to the Transcript and Log views. The patient's mind is by default a small open model run inside this block (Qwen3-VL, Qwen3.5 or Gemma 4: downloaded once, run in a child process that ends with the session, nothing stays on the worker); Auto picks the one that fits the GPU. Or choose \"LLM block\" and wire one into Model. While it gets ready it sends a checklist (worker, Whisper, Kokoro, the model with download progress, warm-up). End in the view writes the transcript.",
+    "inputs": [
+        {
+            "id": "llm",
+            "label": "Model (optional)",
+            "type": "llm",
+            "optional": true,
+            "help": "Only with Patient's mind = LLM block"
+        },
+        {
+            "id": "photos",
+            "label": "Photos (optional)",
+            "type": "files",
+            "optional": true,
+            "formats": [
+                "png",
+                "jpg",
+                "jpeg",
+                "webp"
+            ],
+            "help": "The patients' photos (avatar/photo/<name>.png from the project's assets): the one named like the patient speaks with MuseTalk"
+        }
+    ],
+    "outputs": [
+        {
+            "id": "transcript",
+            "label": "Transcript",
+            "type": "text",
+            "formats": [
+                "md"
+            ],
+            "help": "session.md: who said what, with affect, interruptions and pictures"
+        },
+        {
+            "id": "turns",
+            "label": "Turns",
+            "type": "items",
+            "formats": [
+                "jsonl"
+            ],
+            "help": "turns.jsonl: one record per turn with timings (STT, model, first sound), tokens, interruptions"
+        }
+    ],
+    "params": [
+        {
+            "key": "language",
+            "label": "Language",
+            "type": "select",
+            "default": "English",
+            "options": [
+                "English",
+                "Italiano"
+            ]
+        },
+        {
+            "key": "patient",
+            "label": "Patient",
+            "type": "select",
+            "default": "Marco, 34 · low mood after losing his job",
+            "options": [
+                "Marco, 34 · low mood after losing his job",
+                "Giulia, 27 · panic attacks",
+                "Luca, 45 · anger, referred by his employer",
+                "Sara, 19 · social anxiety",
+                "Custom (from the case below)"
+            ]
+        },
+        {
+            "key": "case",
+            "label": "Case (custom, or more about the chosen one)",
+            "type": "prompt",
+            "default": "",
+            "help": "Who the patient is, what happened, how they talk; mark with (hidden) what they reveal only with rapport"
+        },
+        {
+            "key": "name",
+            "label": "Patient's name (empty = the case's)",
+            "type": "text",
+            "default": ""
+        },
+        {
+            "key": "difficulty",
+            "label": "How open the patient is",
+            "type": "select",
+            "default": "Ambivalent",
+            "options": [
+                "Cooperative",
+                "Ambivalent",
+                "Resistant"
+            ]
+        },
+        {
+            "key": "face",
+            "label": "Patient's face",
+            "type": "select",
+            "default": "Photo, driven (the whole face lives)",
+            "options": [
+                "Photo, driven (the whole face lives)",
+                "Photo (MuseTalk lips only)",
+                "3D avatar"
+            ],
+            "help": "Driven photo: the patient's photo in avatar/photo/ with blinks, gaze, emotion and head motion (Ditto + our motion; NVIDIA GPU); MuseTalk: lips only; 3D avatar: drawn in the browser"
+        },
+        {
+            "key": "gpus",
+            "label": "GPUs",
+            "type": "select",
+            "default": "Auto (the best available)",
+            "options": [
+                "Auto (the best available)",
+                "Several GPUs on this worker",
+                "Several workers",
+                "One GPU"
+            ],
+            "help": "Every card is measured at the start (free memory, compute, memory speed, link to the CPU), here and on the second worker. The face and the voice go to the card here that draws the face fastest; the patient's mind to the card where the largest model fits and writes fastest. Auto: anywhere; Several GP"
+        },
+        {
+            "key": "mind_node",
+            "label": "Mind block on the other worker (node)",
+            "type": "text",
+            "default": "mind",
+            "help": "The node id of the 'Virtual patient mind (on another worker)' block in this flow, for several workers"
+        },
+        {
+            "key": "mind",
+            "label": "Patient's mind",
+            "type": "select",
+            "default": "Local model (in this block)",
+            "options": [
+                "Local model (in this block)",
+                "LLM block (wired into Model)"
+            ]
+        },
+        {
+            "key": "local_model",
+            "label": "Local model",
+            "type": "select",
+            "default": "Auto (fits the GPU)",
+            "options": [
+                "Auto (fits the GPU)",
+                "Qwen3-VL 2B Instruct",
+                "Qwen3-VL 4B Instruct",
+                "Qwen3-VL 8B Instruct",
+                "Qwen2.5-VL 3B Instruct",
+                "Qwen2.5-VL 7B Instruct",
+                "LFM2.5-VL 3B",
+                "InternVL3 2B",
+                "Qwen3.5 4B",
+                "Gemma 3 4B",
+                "Gemma 4 E2B",
+                "Gemma 4 E4B",
+                "Other (Hugging Face id below)"
+            ],
+            "help": "All read images. Gated models (Gemma 3) use the Hugging Face token of your profile. Auto: the largest Qwen3-VL Instruct that fits the GPU it gets"
+        },
+        {
+            "key": "thinking",
+            "label": "Let the model think before answering",
+            "type": "bool",
+            "default": false,
+            "help": "Off (default): the patient answers at once. On: models that can think (Qwen3.5, Gemma 4, Qwen3-VL Thinking) think first; their thoughts are never spoken. Better replies, a slower start: for big, fast GPUs"
+        },
+        {
+            "key": "auto_quant",
+            "label": "Auto-quantisation (shrink the model to fit)",
+            "type": "bool",
+            "default": true,
+            "help": "On: 16 bits if the model fits in the GPU memory left, else quantised while loading to 8 bits, else 4. Off: always 16 bits (best replies; a model too big then fails to load)"
+        },
+        {
+            "key": "local_repo",
+            "label": "Other model (Hugging Face id)",
+            "type": "text",
+            "default": "",
+            "help": "An image-text-to-text model, e.g. Qwen/Qwen3-VL-4B-Instruct"
+        },
+        {
+            "key": "hf_token",
+            "label": "Hugging Face token (empty = the one in your profile)",
+            "type": "secret",
+            "default": "",
+            "profile_key": "huggingface"
+        },
+        {
+            "key": "voice",
+            "label": "Voice (Kokoro; empty = the case's)",
+            "type": "text",
+            "default": "",
+            "help": "English: am_michael, am_adam, af_sky, af_bella, af_heart, af_nicole, bm_george, bf_emma; two blended: af_sky,af_bella · Italian: im_nicola, if_sara"
+        },
+        {
+            "key": "speed",
+            "label": "Speaking speed",
+            "type": "number",
+            "default": 1,
+            "min": 0.6,
+            "max": 1.5
+        },
+        {
+            "key": "stt",
+            "label": "Speech to text",
+            "type": "select",
+            "default": "In the browser (Whisper; only text is sent)",
+            "options": [
+                "In the browser (Whisper; only text is sent)",
+                "Whisper large-v3-turbo (GPU)",
+                "Whisper small (faster, CPU ok)"
+            ],
+            "help": "In the browser: Whisper runs on the trainee's computer (WebGPU) and the session gets text; a browser without it sends sound, and Whisper small loads here"
+        },
+        {
+            "key": "look",
+            "label": "Pictures from the camera",
+            "type": "select",
+            "default": "When asked to look",
+            "options": [
+                "When asked to look",
+                "Every turn",
+                "Never"
+            ],
+            "help": "The patient sees one frame of your webcam with your turn"
+        },
+        {
+            "key": "opening",
+            "label": "The patient speaks first",
+            "type": "bool",
+            "default": false
+        },
+        {
+            "key": "minutes",
+            "label": "Longest session (minutes)",
+            "type": "number",
+            "default": 50,
+            "min": 1,
+            "max": 180
+        },
+        {
+            "key": "temperature",
+            "label": "Temperature",
+            "type": "number",
+            "default": 0.8,
+            "min": 0,
+            "max": 1.5
+        },
+        {
+            "key": "max_tokens",
+            "label": "Longest reply (tokens)",
+            "type": "number",
+            "default": 220,
+            "min": 40,
+            "max": 1000
+        },
+        {
+            "key": "voice_channel",
+            "label": "Voice channel (from the call view)",
+            "type": "text",
+            "default": "voice"
+        },
+        {
+            "key": "camera_channel",
+            "label": "Camera channel (from the call view)",
+            "type": "text",
+            "default": "camera"
+        }
+    ],
+    "hardware": [
+        "cpu",
+        "nvidia"
+    ],
+    "packages": [
+        "torch[cuda]",
+        "transformers==4.47.1",
+        "huggingface_hub>=0.26,<1.0",
+        "tokenizers>=0.21,<0.22",
+        "kokoro>=0.9.4",
+        "misaki[en]>=0.9.4",
+        "lameenc",
+        "numpy",
+        "accelerate",
+        "safetensors",
+        "sentencepiece",
+        "soundfile",
+        "diffusers==0.32.2",
+        "av",
+        "opencv-python",
+        "librosa",
+        "onnxruntime-gpu>=1.20,<1.24",
+        "scikit-image",
+        "scipy",
+        "einops",
+        "filetype",
+        "tqdm",
+        "imageio",
+        "psutil"
+    ],
+    "inner": [
+        {
+            "id": "mind",
+            "block": "ws-local-model",
+            "version": 42,
+            "title": "Patient's mind (local model)"
+        },
+        {
+            "id": "talk",
+            "block": "ws-musetalk-talker",
+            "version": 8,
+            "title": "Patient's face (MuseTalk) and video pieces"
+        },
+        {
+            "id": "drive",
+            "block": "ws-driven-photo-face",
+            "version": 21,
+            "title": "Patient's face (driven photo)"
+        }
+    ],
+    "esasim": {
+        "version": 130
+    }
+}

@@ -1,0 +1,58 @@
+{
+    "id": "ws-test-minicpm-o-4-5-as-the-patient",
+    "version": "1",
+    "name": "Test MiniCPM-o 4.5 as the patient",
+    "category": "AI",
+    "icon": "speech",
+    "side": "backend",
+    "customizable": true,
+    "summary": "One model hears the therapist, answers in role and speaks with a cloned voice: memory, latency, text and audio, English and Italian",
+    "help": "",
+    "inputs": [],
+    "outputs": [
+        {
+            "id": "audio",
+            "label": "Audio",
+            "type": "files",
+            "formats": [
+                "wav"
+            ]
+        },
+        {
+            "id": "transcript",
+            "label": "Transcript",
+            "type": "text",
+            "formats": [
+                "md"
+            ]
+        },
+        {
+            "id": "speed",
+            "label": "Speed",
+            "type": "items",
+            "formats": [
+                "json"
+            ]
+        }
+    ],
+    "params": [],
+    "hardware": [
+        "nvidia"
+    ],
+    "packages": [
+        "torch[cuda]",
+        "transformers==4.51.0",
+        "accelerate",
+        "bitsandbytes",
+        "minicpmo-utils[all]>=1.0.5,<=1.0.6",
+        "huggingface_hub>=0.26,<1.0",
+        "kokoro>=0.9.4",
+        "misaki[en]>=0.9.4",
+        "librosa",
+        "soundfile",
+        "numpy"
+    ],
+    "esasim": {
+        "version": 3
+    }
+}

@@ -1,0 +1,89 @@
+{
+    "id": "ws-test-the-driven-photo-face",
+    "version": "1",
+    "name": "Test the driven photo face",
+    "category": "AI",
+    "icon": "video",
+    "side": "backend",
+    "customizable": true,
+    "summary": "A photo face with our own motion on top of Ditto/LivePortrait: blinks, gaze, brows and mouth from the emotion, head drift and nods; four emotions and listening",
+    "help": "",
+    "inputs": [
+        {
+            "id": "photos",
+            "label": "Photos",
+            "type": "files",
+            "formats": [
+                "png",
+                "jpg",
+                "jpeg",
+                "webp"
+            ]
+        }
+    ],
+    "outputs": [
+        {
+            "id": "videos",
+            "label": "Videos and sheets",
+            "type": "files",
+            "formats": [
+                "mp4",
+                "jpg"
+            ]
+        },
+        {
+            "id": "speed",
+            "label": "Speed",
+            "type": "items",
+            "formats": [
+                "json"
+            ]
+        }
+    ],
+    "params": [
+        {
+            "key": "photos",
+            "label": "Photos (names)",
+            "type": "text",
+            "default": "giulia"
+        },
+        {
+            "key": "voice",
+            "label": "Voice (Kokoro)",
+            "type": "text",
+            "default": "af_heart"
+        },
+        {
+            "key": "motion",
+            "label": "Head motion (x)",
+            "type": "number",
+            "default": 1.3,
+            "min": 0.5,
+            "max": 3
+        }
+    ],
+    "hardware": [
+        "nvidia"
+    ],
+    "packages": [
+        "torch[cuda]",
+        "librosa",
+        "onnxruntime-gpu>=1.20,<1.24",
+        "imageio",
+        "imageio-ffmpeg",
+        "opencv-python",
+        "scikit-image",
+        "scipy",
+        "einops",
+        "filetype",
+        "tqdm",
+        "kokoro>=0.9.4",
+        "misaki[en]>=0.9.4",
+        "huggingface_hub>=0.26,<1.0",
+        "soundfile",
+        "numpy"
+    ],
+    "esasim": {
+        "version": 1
+    }
+}

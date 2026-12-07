@@ -1,0 +1,57 @@
+{
+    "id": "ws-virtual-patient-mind-on-another-work",
+    "version": "1",
+    "name": "Virtual patient mind (on another worker)",
+    "category": "AI",
+    "icon": "brain",
+    "side": "backend",
+    "customizable": true,
+    "summary": "The patient's mind on a worker of its own: linked to the session block (ctx.peer), it measures its GPUs, loads the model the session asks for on the card it chose and answers it",
+    "help": "Put it in the same flow as Virtual patient session, with no wire between them (they must run at the same time), and give the run two workers. The session decides: with several GPUs on its own worker it does not need this block, which then ends at once; with one GPU it sends the patient's mind here when this block is on another machine. Without a second worker this block waits and ends quietly.",
+    "inputs": [],
+    "outputs": [
+        {
+            "id": "result",
+            "label": "What it did",
+            "type": "metrics",
+            "formats": [
+                "json"
+            ]
+        }
+    ],
+    "params": [
+        {
+            "key": "session_node",
+            "label": "Session node",
+            "type": "text",
+            "default": "session",
+            "help": "The node id of the Virtual patient session block in this flow"
+        },
+        {
+            "key": "hf_token",
+            "label": "Hugging Face token (empty = the one in your profile)",
+            "type": "secret",
+            "default": "",
+            "profile_key": "huggingface"
+        }
+    ],
+    "hardware": [
+        "nvidia"
+    ],
+    "packages": [
+        "torch[cuda]",
+        "numpy",
+        "psutil"
+    ],
+    "inner": [
+        {
+            "id": "mind",
+            "block": "ws-local-model",
+            "version": 38,
+            "title": "Patient's mind (local model)"
+        }
+    ],
+    "esasim": {
+        "version": 9
+    }
+}

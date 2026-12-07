@@ -1,0 +1,26 @@
+{
+    "esasim": {
+        "kind": "blueprint",
+        "flow_id": 199
+    },
+    "name": "Test · worker probe",
+    "description": "Reads what a block can learn about its worker (temporary)",
+    "published_version": 1,
+    "updated": "2026-12-07 03:34:48",
+    "graph": {
+        "nodes": [
+            {
+                "id": "probe",
+                "type": "ws-worker-probe-temporary",
+                "x": 0,
+                "y": 0,
+                "params": []
+            }
+        ],
+        "edges": [],
+        "notes": [],
+        "dash": {
+            "items": []
+        }
+    }
+}

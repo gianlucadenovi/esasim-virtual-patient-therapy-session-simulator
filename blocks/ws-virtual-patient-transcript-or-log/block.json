@@ -1,0 +1,40 @@
+{
+    "id": "ws-virtual-patient-transcript-or-log",
+    "version": "1",
+    "name": "Virtual patient transcript or log",
+    "category": "Visualizers",
+    "icon": "list",
+    "side": "frontend",
+    "customizable": true,
+    "summary": "A dialog beside the virtual patient call: the live transcript (who said what, affect, interruptions) or the session's log and checklist",
+    "help": "Wire the session block's Live through a Telemetry block (channels transcript,log,patient, every 1 s). Transcript: the conversation as it happens, with Copy and Download (Markdown). Log: what the session block does, with the checklist steps.",
+    "inputs": [
+        {
+            "id": "live",
+            "label": "Live",
+            "type": "stream",
+            "help": "The session block's telemetry (channels transcript, log, patient)"
+        }
+    ],
+    "outputs": [],
+    "params": [
+        {
+            "key": "mode",
+            "label": "Shows",
+            "type": "select",
+            "default": "Transcript",
+            "options": [
+                "Transcript",
+                "Log"
+            ]
+        }
+    ],
+    "view": {
+        "w": 6,
+        "h": 7,
+        "resize": "both"
+    },
+    "esasim": {
+        "version": 4
+    }
+}

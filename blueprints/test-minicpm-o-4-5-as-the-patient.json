@@ -1,0 +1,27 @@
+{
+    "esasim": {
+        "kind": "blueprint",
+        "flow_id": 196
+    },
+    "name": "Test · MiniCPM-o 4.5 as the patient",
+    "description": "One speech-to-speech model as the patient's ears, mind and voice: English and Italian turns, latency and audio",
+    "published_version": 1,
+    "updated": "2026-12-06 22:41:08",
+    "graph": {
+        "nodes": [
+            {
+                "id": "test",
+                "type": "ws-test-minicpm-o-4-5-as-the-patient",
+                "x": 0,
+                "y": 100,
+                "params": [],
+                "title": "Test MiniCPM-o 4.5"
+            }
+        ],
+        "edges": [],
+        "notes": [],
+        "dash": {
+            "items": []
+        }
+    }
+}

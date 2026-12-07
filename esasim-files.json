@@ -1,0 +1,81 @@
+{
+    "esasim": {
+        "kind": "files",
+        "version": 1
+    },
+    "release": null,
+    "datasets": [],
+    "assets": [
+        {
+            "path": "avatar/AVATARS-LICENSE.txt",
+            "size": 1434,
+            "sha256": "7f51cd51cba862f2db5815a254c2b617d7a5955d48404c3588f98d364a3177d8",
+            "zip": "assets/avatar/AVATARS-LICENSE.txt",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/face.bin.gz",
+            "size": 357066,
+            "sha256": "47308170a0b26b177c536b186144050a1a4ae793eaa1e0263865f84216c1ccdd",
+            "zip": "assets/avatar/face.bin.gz",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/female.glb",
+            "size": 821360,
+            "sha256": "0698f2d091c25d6d78135447024b41770556348bb19b88f14aecac44d1e67165",
+            "zip": "assets/avatar/female.glb",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/male.glb",
+            "size": 1021288,
+            "sha256": "734c481e7c0f3ff2572ac3ee1e837cdb8da4c112a9d267d5941d698299e1d8c0",
+            "zip": "assets/avatar/male.glb",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/photo/giulia.jpg",
+            "size": 2264844,
+            "sha256": "cd30c65caff013243dc357c8f326ee920a6f861a1ef2f01684baa7c84ad863b7",
+            "zip": "assets/avatar/photo/giulia.jpg",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/photo/luca.jpg",
+            "size": 2407663,
+            "sha256": "535d28c9a24722b5e65b60a06746ea251b859610d1be3578a41ed0fd00523754",
+            "zip": "assets/avatar/photo/luca.jpg",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/photo/marco.jpg",
+            "size": 2416651,
+            "sha256": "263b7493d68739d732a6af95e570eb9492a0e56a3cf9635e3e51f0d1a8f831f6",
+            "zip": "assets/avatar/photo/marco.jpg",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/photo/sara.jpg",
+            "size": 2211014,
+            "sha256": "f3d11f705a0bd574df5cc029f71ee9d097fcaba1545b166c943874773a8f4f67",
+            "zip": "assets/avatar/photo/sara.jpg",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/viseme-model.bin",
+            "size": 1040276,
+            "sha256": "f1cdf2b76b9f2da8730b1d3e47d7e05a2b79c9b92d00dd00c595d64e471f419c",
+            "zip": "assets/avatar/viseme-model.bin",
+            "in": "repo"
+        },
+        {
+            "path": "avatar/vp-vendor.js",
+            "size": 76762,
+            "sha256": "733bbc286039086e1ed2567fb6a3b9f52a3019b7edb05421c2e8638160676186",
+            "zip": "assets/avatar/vp-vendor.js",
+            "in": "repo"
+        }
+    ],
+    "saved": "2026-12-07T04:07:57+00:00"
+}
