@@ -1,5 +1,5 @@
 # ── EsaSim block ──────────────────────────────────────────────────────
-# Virtual patient mind (on another worker) (ws-virtual-patient-mind-on-another-work) · version 9 · worker block, Python: def run(ctx)
+# Virtual patient mind (on another worker) (ws-virtual-patient-mind-on-another-work) · version 10 · worker block, Python: def run(ctx)
 # The patient's mind on a worker of its own: linked to the session block (ctx.peer), it measures its GPUs, loads the model the session asks for on the card it chose and answers it
 # Workspace: Gianluca De Novi's workspace · Author: Gianluca De Novi
 # Saved: 2026-12-07
@@ -156,3 +156,12 @@ def run(ctx):
         except Exception:
             pass
         state["stop"] = True
+        for p in {os.path.join(str(getattr(ctx, "folder", "") or os.getcwd()), "inbox.jsonl"), os.path.join(os.getcwd(), "inbox.jsonl")}:
+            try:                                         # what the call sent (the conversation): never a result of the run
+                if os.path.isfile(p):
+                    try:
+                        os.remove(p)
+                    except OSError:
+                        open(p, "w").close()
+            except Exception:  # noqa: BLE001
+                pass

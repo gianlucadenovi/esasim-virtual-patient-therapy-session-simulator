@@ -1,5 +1,5 @@
 # ── EsaSim block ──────────────────────────────────────────────────────
-# Virtual patient session (ws-virtual-patient-session) · version 130 · worker block, Python: def run(ctx)
+# Virtual patient session (ws-virtual-patient-session) · version 160 · worker block, Python: def run(ctx)
 # A live spoken therapy session with a simulated client: Whisper listens (in the browser), a local model plays the case with affect, Kokoro speaks, the patient's photo lives and talks; interruptions, tr
 # Workspace: Gianluca De Novi's workspace · Author: Gianluca De Novi
 # Saved: 2026-12-07
@@ -12,16 +12,18 @@
 #   turns       Items (jsonl)             Turns · turns.jsonl: one record per turn with timings (STT, model, first sound), tokens, interruptions
 #   telemetry   Live telemetry            ctx.telemetry("channel", data) while it runs
 # Inner    ctx.parts["id"]: the blocks this one holds (.params, .make(...) for sensors and actuators, .run(...) for blocks, and their functions)
-#   mind        Patient's mind (local model) ·ws-local-model v42
+#   mind        Patient's mind (local model) ·ws-local-model v44
 #   talk        Patient's face (MuseTalk) and video pieces ·ws-musetalk-talker v8
-#   drive       Patient's face (driven photo) ·ws-driven-photo-face v21
+#   drive       Patient's face (driven photo) ·ws-driven-photo-face v27
+#   flash       Patient's face (FlashHead Lite) ·ws-flashhead-lite-face v2
 # Settings ctx.params["key"]
 #   language    select    Language = "English" of English | Italiano
 #   patient     select    Patient = "Marco, 34 \u00b7 low mood after losing his job" of Marco, 34 · low mood after losing his job | Giu…
 #   case        prompt    Case (custom, or more about the chosen one) = ""
 #   name        text      Patient's name (empty = the case's) = ""
 #   difficulty  select    How open the patient is = "Ambivalent" of Cooperative | Ambivalent | Resistant
-#   face        select    Patient's face = "Photo, driven (the whole face lives)" of Photo, driven (the whole face lives) | Photo (Muse…
+#   face        select    Patient's face = "Photo, driven (the whole face lives)" of Photo, driven (the whole face lives) | Photo, Flas…
+#   emotion_strength number    Emotions on the face (strength) = 1.6
 #   gpus        select    GPUs = "Auto (the best available)" of Auto (the best available) | Several GPUs on this worker | Several worke…
 #   mind_node   text      Mind block on the other worker (node) = "mind"
 #   mind        select    Patient's mind = "Local model (in this block)" of Local model (in this block) | LLM block (wired into Model)
@@ -215,10 +217,10 @@ def parse_reply(text):
     """[sad 0.6] words... -> ({emotion, intensity}, words)"""
     t = (text or "").strip()
     m = re.match(r"^\s*\[\s*([a-zA-Z]+)\s*([0-9.]+)?\s*\]\s*", t)
-    affect = {"emotion": "neutral", "intensity": 0.5}
+    affect = {"emotion": "neutral", "intensity": 0.5, "tagged": bool(m)}
     if m:
         e = m.group(1).lower()
-        affect = {"emotion": e if e in AFFECTS else "neutral", "intensity": max(0.0, min(1.0, float(m.group(2) or 0.6)))}
+        affect = {"emotion": e if e in AFFECTS else "neutral", "intensity": max(0.0, min(1.0, float(m.group(2) or 0.6))), "tagged": e in AFFECTS}
         t = t[m.end():]
     return affect, clean(t)
 
@@ -229,6 +231,27 @@ def clean(t):
     return re.sub(r"\s+", " ", t).strip()
 
 
+def scrub_inbox(ctx):
+    """The messages the call sent this block (what the trainee said and typed, pictures) are kept by the worker in the
+    task's folder as inbox.jsonl, which would be listed with the run's results: emptied at the end."""
+    paths = set()
+    ib = getattr(ctx, "_inbox", None)
+    if isinstance(ib, str):
+        paths.add(ib)
+    for d in (getattr(ctx, "folder", None), os.getcwd()):
+        if d:
+            paths.add(os.path.join(str(d), "inbox.jsonl"))
+    for p in paths:
+        try:
+            if os.path.isfile(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    open(p, "w").close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
 class Session:
     def __init__(self, ctx):
         self.ctx = ctx
@@ -237,8 +260,12 @@ class Session:
         self.patient_key = str(p.get("patient") or "")
         preset = PATIENTS.get(self.patient_key, None) or list(PATIENTS.values())[0]
         extra = str(p.get("case") or "").strip()
-        case = preset["case"] if preset["case"] else extra
-        if preset["case"] and extra:
+        replaced = extra.startswith("[[replace]]")            # the case as edited in the call's lobby: instead of the built-in one
+        if replaced:
+            extra = extra[len("[[replace]]"):].strip()
+            ctx.log("Case: the one edited in the lobby (%d characters) instead of the built-in case" % len(extra))
+        case = extra if (replaced and extra) else (preset["case"] if preset["case"] else extra)
+        if preset["case"] and extra and not replaced:
             case += "\nMORE ABOUT THE CASE\n" + extra
         if not case:
             raise ValueError("Write the case in the setting 'Case' (or choose one of the patients).")
@@ -481,7 +508,8 @@ class Session:
     # the weights in 16 bits (GB): how much each model needs at 16, 8 and 4 bits (4 bits: the vision part stays 16)
     SIZES16 = {"Qwen3-VL 2B Instruct": 4.3, "Qwen3-VL 4B Instruct": 8.9, "Qwen3-VL 8B Instruct": 17.5,
                "Qwen2.5-VL 3B Instruct": 7.5, "Qwen2.5-VL 7B Instruct": 16.6, "LFM2.5-VL 3B": 6.2, "InternVL3 2B": 4.2,
-               "Qwen3.5 4B": 9.3, "Gemma 3 4B": 8.6, "Gemma 4 E2B": 10.0, "Gemma 4 E4B": 16.0}
+               "Qwen3.5 4B": 9.3, "Gemma 3 4B": 8.6, "Gemma 4 E2B": 10.0, "Gemma 4 E4B": 16.0,
+               "MiniCPM-V 4.7 1B": 3.2, "Qwen3.5 2B": 4.6, "Qwen3.5 0.8B": 1.9, "LFM2.5-VL 1.6B": 3.3, "LFM2.5-VL 450M": 0.9, "MiniCPM-V 4.7 35B-A3B": 72.0}
 
     def model_gb(self, model, aq):
         """The least GPU memory this model can run in (GB): 4 bits with auto-quantisation, else 16."""
@@ -499,15 +527,28 @@ class Session:
         if not (self.face_mode and self.find_photo() is not None):
             return want
         b = self.mind_budget(torch) or 0
-        need = self.model_gb(want, aq)
+        # Windows workers: the fast 4-bit path does not load there and the 8-bit one writes about a piece a second once
+        # the conversation grows, so there a model must fit in 16 bits
+        need = self.model_gb(want, aq and os.name != "nt")
         if need is None or need <= b + 0.3:
             return want
         gpu = re.sub(r"^NVIDIA\s+(GeForce\s+)?", "", torch.cuda.get_device_name(torch.cuda.current_device()))
-        small = "Qwen3-VL 2B Instruct"
-        n2 = self.model_gb(small, aq)
+        # smaller models, largest first: one that fits in 16 bits (fast) before one that needs 8 bits (slow on some workers)
+        ladder = ["Qwen3-VL 2B Instruct", "Qwen3.5 0.8B", "LFM2.5-VL 450M"]
+        small, n2 = ladder[0], self.model_gb(ladder[0], aq)
+        for cand in ladder:
+            if cand != want and self.model_gb(cand, False) <= b + 0.3:
+                small, n2 = cand, self.model_gb(cand, False)
+                break
+        else:
+            for cand in ladder:
+                if cand != want and aq and self.model_gb(cand, True) <= b + 0.3:
+                    small, n2 = cand, self.model_gb(cand, True)
+                    break
         if want != small and n2 <= b + 0.3:
-            msg = ("%s needs about %.1f GB even in 8 bits and the %s has %.1f GB left next to the photo face (4 bits would "
-                   "make each reply take minutes): the patient uses %s instead (a second worker or a larger GPU runs %s)." % (want, need, gpu, b, small, want))
+            msg = ("%s needs about %.1f GB and the %s has %.1f GB left next to the photo face: the patient uses %s instead, "
+                   "a smaller model with simpler replies (a second worker or a larger GPU runs %s)." % (want, need, gpu, b, small, want))
+            self.force16 = self.model_gb(small, False) <= b + 0.3
             self.ctx.log("Fit: " + msg)
             self.send(type="error", text=msg)
             return small
@@ -525,7 +566,10 @@ class Session:
 
     def face_gb(self):
         """GPU memory of the photo face (GB): the driven face (Ditto) measured 1.8 GB on an RTX 3070, MuseTalk about 3."""
-        return 3.0 if "musetalk" in str(self.ctx.params.get("face") or "").lower() else 2.1
+        f = str(self.ctx.params.get("face") or "").lower()
+        if "flashhead" in f:
+            return 5.5                                           # FlashHead Lite, measured on an RTX 3070
+        return 3.0 if "musetalk" in f else 2.1
 
     def face_need(self):
         """GB the face, the voice and Whisper take on the face's card."""
@@ -689,6 +733,12 @@ class Session:
         ctx.log("Device: %s (torch %s)" % (where, torch.__version__))
         ctx.log("GPUs: %s (%s)" % (self.gpu_mode, "chosen by measure" if mode == "Auto" else "%s chosen; the best cards within it" % mode))
         self.check("worker", "done", where)
+        if self.face_mode and face.get("pcie_gbps") is not None and float(face["pcie_gbps"]) < 2.0:
+            msg = ("This session was placed on %s, whose graphics cards cannot draw the patient's face in real time (their link to the "
+                   "processor is %.1f GB/s; a normal card has 10 or more): the lips will not move. End the session, and in the run panel "
+                   "put the Session block on the worker with the RTX card." % (me_host, float(face["pcie_gbps"])))
+            ctx.log("Placement: " + msg)
+            self.send(type="error", text=msg)
         if there and any(g.get("tflops") is not None for g in there):
             fr, fh = max(M.face_speed(g) for g in there), M.face_speed(face)
             if fr > 1.5 * fh:                           # the face would do better on the other worker: say so
@@ -721,7 +771,8 @@ class Session:
                 return ctx.parts["mind"].Client(model=model, device="cuda" if self.device == "cuda" else "cpu", log=ctx.log,
                                                 token=os.environ.get(tok_env) if tok_env else None,
                                                 max_tokens=int(ctx.params.get("max_tokens") or 220), wait=False, on_status=on_status,
-                                                quant="auto8" if aq else "16", vram_gb=self.mind_budget(torch), gpu=self.mind_gpu)
+                                                quant="16" if getattr(self, "force16", False) else ("auto8" if aq else "16"),
+                                                vram_gb=self.mind_budget(torch), gpu=self.mind_gpu)
             self._mind_make, self._mind_ok = make, False
             want = self.fit_or_shrink(torch, want, aq)
             self.check("mind", "doing", "starting", label="Patient's mind (%s)" % want)
@@ -812,7 +863,10 @@ class Session:
         t = time.time()
         driven = "musetalk" not in str(ctx.params.get("face") or "").lower()
         self.driven = driven
-        self.check("face", "doing", "loading the driven face (Ditto)" if driven else "loading MuseTalk")
+        flash = "flashhead" in str(ctx.params.get("face") or "").lower()
+        self.flash = flash
+        fname = "FlashHead Lite" if flash else "Ditto + our motion"
+        self.check("face", "doing", "loading FlashHead Lite" if flash else ("loading the driven face (Ditto)" if driven else "loading MuseTalk"))
         try:
             import base64 as b64m
             import cv2
@@ -826,11 +880,16 @@ class Session:
             self.T = T
             rel = getattr(self.photo, "rel", None) or ("avatar/photo/" + os.path.basename(self.photo.name))
             if driven:
-                stop = self.download_watch("face", "Ditto", ["digital-avatar/ditto-talkinghead"], 2.0)
-                try:
-                    self.talker = ctx.parts["drive"].DrivenFace(device="cuda", log=ctx.log, max_size=768, steps=10, motion=0.8)
-                finally:
-                    stop()
+                if flash:
+                    self.talker = ctx.parts["flash"].FlashFace(device="cuda", log=ctx.log, token=ctx.params.get("hf_token") or None,
+                                                               progress=lambda s_: self.check("face", "doing", s_))
+                else:
+                    stop = self.download_watch("face", "Ditto", ["digital-avatar/ditto-talkinghead"], 2.0)
+                    try:
+                        self.talker = ctx.parts["drive"].DrivenFace(device="cuda", log=ctx.log, max_size=768, steps=10, motion=0.8,
+                                                                       expressive=float(ctx.params.get("emotion_strength") if ctx.params.get("emotion_strength") not in (None, "") else 1.6))
+                    finally:
+                        stop()
                 self.check("face", "doing", "finding the part of the photo that moves")
                 self.face = self.talker.prepare(img)
                 if self.local and hasattr(getattr(self, "llm", None), "wait"):
@@ -840,8 +899,13 @@ class Session:
                     except Exception:  # noqa: BLE001  (the mind's own error is reported where it is waited for)
                         pass
                 t1 = time.time()
+                if flash:                                  # its first sentence is slow (the GPU's memory settles): not measured
+                    self.talker.speak(self.face, np.zeros(2 * 16000, np.float32))
+                    t1 = time.time()
                 made = len(self.talker.speak(self.face, np.zeros(4 * 16000, np.float32)) or [])
                 cap = made / max(1e-3, time.time() - t1)
+                if flash:
+                    cap = float((self.talker.stats or {}).get("rate") or cap)
                 self.face_fps = 25
                 ctx.log("Face: the driven face makes %.1f frames a second on this GPU (25 needed for real time) %s" % (cap, self.talker.stats))
                 if cap < 20 and hasattr(self.talker, "skip"):
@@ -880,7 +944,7 @@ class Session:
                 n = len(loop) // 25
                 ctx.log("Face: %s ready in %.1f s (region %s of %dx%d; listening loop %d s)" % (
                     os.path.basename(self.photo.name), time.time() - t, m["region"], m["size"][0], m["size"][1], n))
-                self.check("face", "done", "photo, the whole face lives (Ditto + our motion) · %.0f frames/s here" % cap)
+                self.check("face", "done", "photo, the whole face lives (%s) · %.0f frames/s here" % (fname, cap))
                 return
             stop = self.download_watch("face", "MuseTalk", ["TMElyralab/MuseTalk", "stabilityai/sd-vae-ft-mse", "madebyollin/taesd", "openai/whisper-tiny"], 3.6)
             try:
@@ -1197,7 +1261,8 @@ class Session:
                 if not st.get("go"):
                     el = max(0.05, time.time() - t_face - (st["batch"] or 0))
                     rate = max(0.5, (made - len(part)) / el) if made > len(part) else max(0.5, cap or 5.0)
-                    st["go"] = made >= total or (total - made) / rate <= made / float(fps) - 0.25
+                    # the last frame is needed total/fps seconds after the voice starts: the rest must be drawn by then
+                    st["go"] = made >= total or (total - made) / (0.9 * rate) <= total / float(fps) - 0.25
                 while len(buf) >= per and st["j"] < n_pieces - 1 and st.get("go"):
                     send_piece(buf[:per], False)
                     buf = buf[per:]
@@ -1249,6 +1314,12 @@ class Session:
 
     def _begin(self, gen, affect, llm_s):
         """The patient's turn enters the conversation (so an interruption can cut it) and the record."""
+        if isinstance(affect, dict):
+            if not affect.pop("tagged", True):           # the model gave no mood: the patient's own, not a blank face
+                affect.update(self.affect0)
+                self.ctx.log("Affect %s: none given by the model, the patient's own (%s %.1f)" % (gen["id"], affect["emotion"], affect["intensity"]))
+            else:
+                self.ctx.log("Affect %s: %s %.1f" % (gen["id"], affect.get("emotion"), float(affect.get("intensity") or 0)))
         with self.lock:
             self.history.append({"role": "assistant", "content": "", "rid": gen["id"]})
             rec = {"who": "patient", "text": "", "rid": gen["id"], "affect": affect, "t": round(time.time() - self.t0, 2), "llm_first_s": round(llm_s, 2)}
@@ -1398,6 +1469,19 @@ class Session:
                 self.say(gen, last, affect, rec, rec["llm_first_s"])
         if gen["cancel"] and not gen["spoken"]:
             ctx.log("Reply %s dropped (the trainee went on talking)." % gen["id"])
+        elif not gen["spoken"]:                       # nothing to say came out ("...", a lone tag): never leave the call waiting
+            raw = re.sub(r"\s+", " ", buf or "")[:80]
+            if not gen.get("retried"):
+                ctx.log("Reply %s came out empty (%r): asked again" % (gen["id"], raw))
+                self._finish(gen, rec, "", reply)
+                gen["retried"] = True
+                for k in ("t_first", "whole", "stream"):
+                    gen.pop(k, None)
+                gen["n_pieces"] = 0
+                return self.generate(gen)
+            ctx.log("Reply %s empty again (%r): the patient stays silent" % (gen["id"], raw))
+            self.send(type="silent", reply=gen["id"])
+            self.state("listening")
         self._finish(gen, rec, " ".join(text_all), reply)
         self.send(type="affect", affect=affect)
         self.save()
@@ -1637,7 +1721,7 @@ def mem_mark(S, sid, state):
             ram = (b["rss"] - a["rss"]) if a["rss"] is not None and b["rss"] is not None else None
             name = PIECES[sid]
             if sid == "face":
-                name = "Face (Ditto, driven photo)" if getattr(S, "driven", False) else ("Face (MuseTalk)" if getattr(S, "photo", None) is not None else "Face")
+                name = "Face (FlashHead Lite)" if getattr(S, "flash", False) else "Face (Ditto, driven photo)" if getattr(S, "driven", False) else ("Face (MuseTalk)" if getattr(S, "photo", None) is not None else "Face")
             parts[sid] = {"name": name, "gpu_gb": round(max(0.0, gpu), 2) if gpu is not None else None, "ram_gb": round(max(0.0, ram), 2) if ram is not None else None}
     except Exception:
         pass
@@ -1766,8 +1850,15 @@ def run(ctx):
     p = ctx.params
     S = Session(ctx)
     S.stop = False
-    S.transcript_path = ctx.output("transcript", "session.md")
-    S.turns_path = ctx.output("turns", "turns.jsonl")
+    # The conversation is private: it is never a result of the run (results can be moved to the project's GitHub by
+    # Settings > Results and cache). The transcript and the turns go to a folder of this worker outside the runs.
+    base = os.environ.get("ESASIM_DATA_DIR") or os.path.expanduser("~")
+    priv = os.path.join(base, "private", "virtual-patient", "run-%s" % (os.environ.get("ESASIM_JOB_ID") or time.strftime("%Y%m%d-%H%M%S")))
+    os.makedirs(priv, exist_ok=True)
+    S.private_dir = priv
+    S.transcript_path = os.path.join(priv, "session.md")
+    S.turns_path = os.path.join(priv, "turns.jsonl")
+    ctx.log("Transcript: kept only on this worker, in %s (never in the run's results, so never on GitHub)" % priv)
     start_memory_monitor(ctx, S)
     ctx.telemetry("patient", {"type": "hello", "kind": "hello", "name": S.name, "language": S.lang["code"], "patient": S.patient_key,
                               "difficulty": S.difficulty, "t": time.time()})
@@ -1907,6 +1998,7 @@ def run(ctx):
         if S.local and S.llm is not None:
             S.llm.close()                        # the model's process ends here: nothing stays on the worker
         ctx.telemetry("patient", {"type": "ended", "reason": end_reason, "t": time.time()})
+        scrub_inbox(ctx)
     ctx.log("Session ended (%s): %d turns." % (end_reason, len(S.turns)))
     firsts = [r["first_sound_s"] for r in S.turns if r.get("first_sound_s") is not None]
     return {"turns": len(S.turns), "minutes": round((time.time() - S.t0) / 60, 1), "ended": end_reason,

@@ -75,7 +75,14 @@
             "sha256": "733bbc286039086e1ed2567fb6a3b9f52a3019b7edb05421c2e8638160676186",
             "zip": "assets/avatar/vp-vendor.js",
             "in": "repo"
+        },
+        {
+            "path": "covers/57bd5db8-2854-4a30-a796-26a84562efc4.png",
+            "size": 696448,
+            "sha256": "b74587ae269f746cf3fae9df06908bf1363887ca698ffff9bf090641a91ade54",
+            "zip": "assets/covers/57bd5db8-2854-4a30-a796-26a84562efc4.png",
+            "in": "repo"
         }
     ],
-    "saved": "2026-12-07T04:07:57+00:00"
+    "saved": "2026-12-08T00:58:08+00:00"
 }

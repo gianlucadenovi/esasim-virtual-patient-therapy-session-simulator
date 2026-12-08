@@ -8,7 +8,7 @@ An [EsaSim](https://esacode.com/) blueprint block: it runs on a worker, in Pytho
 
 | | |
 |---|---|
-| Block | `ws-virtual-patient-session` · version 130 |
+| Block | `ws-virtual-patient-session` · version 160 |
 | Workspace | Gianluca De Novi's workspace |
 | Author | Gianluca De Novi |
 | Runs on | Any worker, NVIDIA GPU |
@@ -33,16 +33,17 @@ An [EsaSim](https://esacode.com/) blueprint block: it runs on a worker, in Pytho
 |---|---|---|---|
 | `language` Language | select | `"English"` |  |
 | `patient` Patient | select | `"Marco, 34 · low mood after losing his job"` |  |
-| `case` Case (custom, or more about the chosen one) | prompt | `""` | Who the patient is, what happened, how they talk; mark with (hidden) what they reveal only with rapport |
+| `case` Case (custom, or more about the chosen one) | prompt | `""` | Who the patient is, what happened, how they talk; mark with (hidden) what they reveal only with rapport. Starting with [[replace]] it takes the place of the chosen patient's built-in case (the call's Edit case button does this) |
 | `name` Patient's name (empty = the case's) | text | `""` |  |
 | `difficulty` How open the patient is | select | `"Ambivalent"` |  |
-| `face` Patient's face | select | `"Photo, driven (the whole face lives)"` | Driven photo: the patient's photo in avatar/photo/ with blinks, gaze, emotion and head motion (Ditto + our motion; NVIDIA GPU); MuseTalk: lips only; 3D avatar: drawn in the browser |
+| `face` Patient's face | select | `"Photo, driven (the whole face lives)"` | Driven photo: the patient's photo in avatar/photo/ with blinks, gaze, emotion and head motion (Ditto + our motion; about 2 GB of an NVIDIA GPU). FlashHead Lite: a video model draws the whole face and head from the voice (512 x 512; 5.5 GB of GPU memory, so on an 8 GB card the patient's mind must run |
+| `emotion_strength` Emotions on the face (strength) | number | `1.6` | How strongly the mood of each reply shows on brows, eyes and mouth of the driven photo face (Ditto): 0 a neutral face, 0.8 subtle, 1.6 normal, 2.4 strong. FlashHead Lite takes its expression from the voice and ignores this |
 | `gpus` GPUs | select | `"Auto (the best available)"` | Every card is measured at the start (free memory, compute, memory speed, link to the CPU), here and on the second worker. The face and the voice go to the card here that draws the face fastest; the patient's mind to the card where the largest model fits and writes fastest. Auto: anywhere; Several GP |
 | `mind_node` Mind block on the other worker (node) | text | `"mind"` | The node id of the 'Virtual patient mind (on another worker)' block in this flow, for several workers |
 | `mind` Patient's mind | select | `"Local model (in this block)"` |  |
-| `local_model` Local model | select | `"Auto (fits the GPU)"` | All read images. Gated models (Gemma 3) use the Hugging Face token of your profile. Auto: the largest Qwen3-VL Instruct that fits the GPU it gets |
+| `local_model` Local model | select | `"Auto (fits the GPU)"` | All read images. Gated models (Gemma 3) use the Hugging Face token of your profile. Auto: the largest Qwen3-VL Instruct that fits the GPU it gets. Small ones for little GPU memory: Qwen3.5 0.8B, LFM2.5-VL 450M. MiniCPM-V 4.7 35B-A3B is for large cards |
 | `thinking` Let the model think before answering | bool | `false` | Off (default): the patient answers at once. On: models that can think (Qwen3.5, Gemma 4, Qwen3-VL Thinking) think first; their thoughts are never spoken. Better replies, a slower start: for big, fast GPUs |
-| `auto_quant` Auto-quantisation (shrink the model to fit) | bool | `true` | On: 16 bits if the model fits in the GPU memory left, else quantised while loading to 8 bits, else 4. Off: always 16 bits (best replies; a model too big then fails to load) |
+| `auto_quant` Auto-quantisation (shrink the model to fit) | bool | `true` | On: 16 bits if the model fits in the GPU memory left, else shrunk while loading. Off: always 16 bits (best replies; a model too big then fails to load) |
 | `local_repo` Other model (Hugging Face id) | text | `""` | An image-text-to-text model, e.g. Qwen/Qwen3-VL-4B-Instruct |
 | `hf_token` Hugging Face token (empty = the one in your profile) | secret | (secret) |  |
 | `voice` Voice (Kokoro; empty = the case's) | text | `""` | English: am_michael, am_adam, af_sky, af_bella, af_heart, af_nicole, bm_george, bf_emma; two blended: af_sky,af_bella · Italian: im_nicola, if_sara |

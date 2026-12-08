@@ -1,5 +1,5 @@
 // ── EsaSim block ──────────────────────────────────────────────────────
-// Virtual patient call (ws-virtual-patient) · version 39 · view, JavaScript: function render(ctx)
+// Virtual patient call (ws-virtual-patient) · version 48 · view, JavaScript: function render(ctx)
 // The whole video call with the virtual patient: lobby, a checklist while it gets ready, the patient with lip sync, your camera picture-in-picture and the call controls
 // Workspace: Gianluca De Novi's workspace · Author: Gianluca De Novi
 // Saved: 2026-12-07
@@ -648,10 +648,28 @@ function render(ctx) {
 
   // ------------------------------------------------------------------ phases: lobby, getting ready, call, ended
   // the patient's mind: small open models that answer directly (none of them thinks first); memory in 16 bits
+  // each patient's case as the session block has it: shown in the editor, and sent only when changed
+  var CASES = {
+    'Marco, 34 · low mood after losing his job': `Marco, 34, was made redundant from his job as a logistics coordinator five months ago. Since then: low mood most days, wakes at 4-5 am and cannot get back to sleep, has lost interest in football and in seeing friends, has gained weight, feels he is a burden to his partner Elena (they live together, she pays most bills now). He has sent many job applications and stopped two months ago. Elena insisted he come; he is ambivalent and slightly embarrassed to be here. His father was a hard-working man who "never complained"; Marco thinks needing help is weakness.
+(hidden) He sometimes thinks Elena would be better off without him and has had passive thoughts that it would be easier not to wake up. No plan, no intent, no past attempts; he would never do it because of his mother. He reveals this only if asked directly and calmly about such thoughts, after some trust; he is relieved when someone asks.
+(hidden) He has been drinking 3-4 beers most evenings "to get to sleep".
+He speaks slowly, with pauses, short sentences, a flat voice; he minimises ("it's not that bad", "others have it worse").`,
+    'Giulia, 27 · panic attacks': `Giulia, 27, junior architect. Four months ago she had a sudden attack on a crowded train: pounding heart, breathlessness, tingling hands, sure she was having a heart attack; went to A&E, tests were normal. Since then about two attacks a week, mostly in trains, supermarkets and meetings. She now avoids public transport (takes taxis she cannot afford), checks her pulse often, keeps a bottle of water and her phone always at hand, and googles symptoms. She is perfectionist at work and afraid people there will notice.
+(hidden) Her mother had a heart operation last year; Giulia does not connect it to her fear unless gently explored, and gets tearful about it.
+She talks fast, jumps between topics, asks the therapist questions ("is this normal?", "am I going crazy?"), wants quick techniques, and can get anxious in the session itself when describing an attack.`,
+    'Luca, 45 · anger, referred by his employer': `Luca, 45, warehouse supervisor, sent by his employer after shouting at and pushing a colleague's trolley during an argument; HR made the sessions a condition for keeping his job. He thinks this is a waste of time and that the colleague provoked him. Divorced two years ago; sees his two children (10 and 13) every other weekend.
+(hidden) He is frightened of losing his job because he pays child support, and ashamed of how his kids saw him shout at their mother in the past. He drinks more since the divorce (says "a couple of beers", really more).
+He starts guarded, sarcastic and short, tests the therapist ("are you going to report this to HR?"), and gets irritated by judgement or by being told what to do. He softens if he feels respected and not blamed, especially when talking about his kids.`,
+    'Sara, 19 · social anxiety': `Sara, 19, first year at university, away from home. She has stopped going to seminars where she might have to speak, eats alone, has one friend from school she messages. She is sure others find her boring and notice her blushing; before any social situation she rehearses what to say, and afterwards replays it for hours. Her grades are falling because she skipped a presentation. She came because the student service suggested it.
+(hidden) She was teased in middle school for her voice and still hears those comments. She has never told anyone.
+She answers very briefly, often "I don't know", apologises a lot, avoids saying how she feels, and needs the therapist to be patient; long silences make her more anxious.`
+  };
   var MINDS = [['Auto (fits the GPU)', 'the largest Qwen3-VL that fits'], ['Qwen3-VL 2B Instruct', 'about 4.5 GB, fastest'],
     ['Qwen3-VL 4B Instruct', 'about 9 GB'], ['Qwen3-VL 8B Instruct', 'about 17 GB'], ['Qwen2.5-VL 3B Instruct', 'about 7.5 GB'],
     ['Qwen2.5-VL 7B Instruct', 'about 16 GB'], ['LFM2.5-VL 3B', 'about 6 GB, fast'], ['InternVL3 2B', 'about 4.5 GB'],
-    ['Qwen3.5 4B', 'about 9 GB, can think'], ['Gemma 4 E2B', 'about 10 GB, can think'], ['Gemma 4 E4B', 'about 16 GB, can think'], ['Gemma 3 4B', 'about 9 GB, needs a HF token']];
+    ['Qwen3.5 4B', 'about 9 GB, can think'], ['Gemma 4 E2B', 'about 10 GB, can think'], ['Gemma 4 E4B', 'about 16 GB, can think'], ['Gemma 3 4B', 'about 9 GB, needs a HF token'],
+    ['Qwen3.5 2B', 'about 4.5 GB, can think'], ['Qwen3.5 0.8B', 'about 2 GB, small'], ['LFM2.5-VL 1.6B', 'about 3.5 GB, fast'],
+    ['LFM2.5-VL 450M', 'about 1 GB, the smallest (simple replies)'], ['MiniCPM-V 4.7 1B', 'about 3 GB'], ['MiniCPM-V 4.7 35B-A3B', 'about 72 GB: large cards only']];
   var GPUS = [['Auto (the best available)', 'several GPUs here, else several workers, else one GPU'],
     ['Several GPUs on this worker', 'the mind on its own card'], ['Several workers', 'the mind on a second worker of the run'],
     ['One GPU', 'everything on one card']];
@@ -667,8 +685,11 @@ function render(ctx) {
     $('.nm').textContent = pt.name; $('.ttl').textContent = 'Session with ' + pt.name;
     var o = overlay('<h2>New session</h2><div class="sub">Choose who you will see. They are waiting in the call.</div>'
       + '<div class="pts">' + PATIENTS.map(function (p) { return '<button class="pt' + (p.key === choice.patient ? ' sel' : '') + '" data-k="' + esc(p.key) + '"><b>' + esc(p.name) + ', ' + p.age + '</b><span>' + esc(p.line) + '</span></button>'; }).join('') + '</div>'
+      + '<div class="row"><span class="lb">Case</span><button class="ec" style="padding:7px 12px;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:rgba(127,127,127,.14);color:inherit;cursor:pointer;font:inherit">Edit ' + esc(pt.name) + '\'s case</button>'
+      + ((choice.cases || {})[pt.key] ? '<span style="margin-left:10px;font-size:12px;opacity:.75">edited (yours is used)</span>' : '') + '</div>'
       + seg('Language', 'language', ['English', 'Italiano']) + seg('How open', 'difficulty', ['Cooperative', 'Ambivalent', 'Resistant'])
-      + seg('Face', 'face', ['Living photo', '3D avatar'])
+      + pick('Face', 'face', [['Ditto', 'photo, the whole face lives · 2 GB of GPU'], ['FlashHead Lite', 'photo, whole face and head · 5.5 GB of GPU'], ['3D avatar', 'drawn in your browser, no GPU']])
+      + pick('Emotions', 'emotion', [['Normal', 'the mood shows clearly on the face'], ['Subtle', 'half as strong'], ['Strong', 'half as strong again'], ['Off', 'a neutral face']])
       + pick('Patient\'s mind', 'model', MINDS)
       + '<div class="row"><span class="lb"></span><label class="ck"><input type="checkbox" class="aq"' + (choice.autoQuant !== false ? ' checked' : '') + '> Auto-quantisation: 16 bits if it fits, else 8, else 4</label></div>'
       + '<div class="row"><span class="lb"></span><label class="ck"><input type="checkbox" class="th"' + (choice.thinking ? ' checked' : '') + '> Let the model think before answering (better, slower: for big, fast GPUs)</label></div>'
@@ -688,14 +709,38 @@ function render(ctx) {
     o.querySelector('.th').onchange = function (e) { choice.thinking = !!e.target.checked; save(); };
     o.querySelectorAll('select.dd').forEach(function (sl) { sl.onchange = function () { choice[sl.getAttribute('data-k')] = sl.value; save(); }; sl.onkeydown = function (e) { e.stopPropagation(); }; });
     o.querySelector('.go').onclick = function () { startSession(o); };
+    o.querySelector('.ec').onclick = function () { editCase(pt); };
+  }
+  function editCase(pt) {                             // what the model is told about this patient: read it, change it, keep it
+    var def = CASES[pt.key] || '', cur = (choice.cases || {})[pt.key];
+    var bt = 'padding:9px 14px;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:rgba(127,127,127,.14);color:inherit;cursor:pointer;font:inherit';
+    var o = overlay('<h2>' + esc(pt.name) + '\'s case</h2><div class="sub">What the patient\'s mind is told about ' + esc(pt.name) + ': who they are, what happened, how they talk. Mark with (hidden) what they reveal only with rapport. The rules of the role play (short turns, the mood tag, the language, how open they are) are added by the session.</div>'
+      + '<textarea class="ct" spellcheck="false" style="width:100%;height:340px;box-sizing:border-box;font:13px/1.5 system-ui,sans-serif;padding:10px;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:rgba(127,127,127,.10);color:inherit;resize:vertical"></textarea>'
+      + '<div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="sv" style="' + bt + ';font-weight:600">Save</button><button class="rs" style="' + bt + '">Back to the original</button><button class="cn" style="' + bt + '">Cancel</button><span class="cc" style="margin-left:auto;font-size:12px;opacity:.7"></span></div>');
+    var ta = o.querySelector('.ct'), cc = o.querySelector('.cc');
+    ta.value = cur != null ? cur : def;
+    function count() { cc.textContent = ta.value.length + ' characters' + (ta.value.trim() === def.trim() ? ' · the original' : ' · edited'); }
+    count(); ta.oninput = count;
+    ['keydown', 'keyup', 'keypress'].forEach(function (ev) { ta.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+    o.querySelector('.rs').onclick = function () { ta.value = def; count(); };
+    o.querySelector('.cn').onclick = function () { lobby(); };
+    o.querySelector('.sv').onclick = function () {
+      var v = ta.value.trim(); choice.cases = choice.cases || {};
+      if (!v || v === def.trim()) delete choice.cases[pt.key]; else choice.cases[pt.key] = v;
+      save(); lobby();
+    };
+    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 50);
   }
   function startSession(o) {
     var btn = o.querySelector('.go'), err = o.querySelector('.e2'); btn.disabled = true; err.textContent = '';
     stepT = {}; cancelled = {}; rtSeen = {}; chunks = []; replyId = null; nextAt = 0; replyEnd = 0; RT.on = false; RT.total = null;
     lines = {}; typedEcho = []; var mb0 = $('.msgs'); if (mb0) mb0.innerHTML = ''; var l0 = $('.lat'); if (l0) l0.style.display = 'none';
     audio().resume();                                            // sound needs this click
-    var params = {}; params[SESSION] = { patient: choice.patient, language: choice.language, difficulty: choice.difficulty, local_model: choice.model, auto_quant: choice.autoQuant !== false, thinking: !!choice.thinking, gpus: String(choice.gpus || GPUS[0][0]).replace(' (coming)', ''), mind: 'Local model (in this block)', face: choice.face === '3D avatar' ? '3D avatar' : 'Photo, driven (the whole face lives)',
+    var params = {}; params[SESSION] = { patient: choice.patient, language: choice.language, difficulty: choice.difficulty, local_model: choice.model, auto_quant: choice.autoQuant !== false, thinking: !!choice.thinking, gpus: String(choice.gpus || GPUS[0][0]).replace(' (coming)', ''), face: choice.face === '3D avatar' ? '3D avatar' : choice.face === 'FlashHead Lite' ? 'Photo, FlashHead Lite (whole face and head, 5.5 GB of GPU)' : 'Photo, driven (the whole face lives)',
       stt: BSTT ? 'In the browser (Whisper; only text is sent)' : 'Whisper large-v3-turbo (GPU)' };
+    params[SESSION].emotion_strength = ({ 'Subtle': 0.8, 'Strong': 2.4, 'Off': 0 })[choice.emotion] != null ? ({ 'Subtle': 0.8, 'Strong': 2.4, 'Off': 0 })[choice.emotion] : 1.6;
+    var myCase = (choice.cases || {})[choice.patient];
+    if (myCase) params[SESSION]['case'] = '[[replace]]' + myCase;   // the case as edited in the lobby, instead of the built-in one
     ctx.saveState({ choice: choice, settings: settings }, true);
     ctx.run({ params: params }).then(function (r) {
       phase = 'getting-ready'; startedAt = Date.now(); sessionSteps = []; steps = {};
@@ -832,6 +877,7 @@ function render(ctx) {
     }
     else if (d.type === 'state') { if (d.affect) setAffect(d.affect); if (phase === 'call' && d.state !== 'speaking') setPState(d.state); }
     else if (d.type === 'affect') setAffect(d.affect || d);
+    else if (d.type === 'silent') { rtStop(false); if (phase === 'call') setPState('listening'); toast($('.nm').textContent + ' stays silent', 2500); }
     else if (d.type === 'audio') { setAffect(d.affect); if (phase === 'call') playChunk(d); }
     else if (d.type === 'heard') { if (settings.captions && d.text) { you.textContent = 'You: ' + d.text; you.style.display = 'block'; clearTimeout(you._t); you._t = setTimeout(function () { you.style.display = 'none'; }, 6000); } }
     else if (d.type === 'latency') { RT.server = +d.seconds; rtDraw(); }

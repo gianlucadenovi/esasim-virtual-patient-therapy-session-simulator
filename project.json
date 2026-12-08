@@ -5,10 +5,10 @@
         "workspace": "Gianluca De Novi's workspace"
     },
     "name": "Virtual patient: therapy session simulator",
-    "description": "A video-call with a virtual patient for training psychologists: you talk, the patient listens, answers in its own voice with a lip-synced 3D face, and can be interrupted. English or Italian; any LLM, including small vision models that can look at your webcam when asked.",
+    "description": "A video call with a virtual patient for training psychologists: you talk, the patient listens and answers in their own voice with a talking photo face (or a 3D avatar), and can be interrupted. English or Italian; small open models on your own GPU, or any LLM.",
     "type": "research",
-    "cover": "c2",
-    "cover_file": "assets/cover.svg",
+    "cover": "upload",
+    "cover_file": "assets/cover.jpg",
     "readme": "README.md",
     "blueprints": [
         {
@@ -16,100 +16,28 @@
             "file": "blueprints/1-therapy-session-video-call.json",
             "published_version": 20,
             "nodes": 8
-        },
-        {
-            "name": "Maintenance · Make the face",
-            "file": "blueprints/maintenance-make-the-face.json",
-            "published_version": 1,
-            "nodes": 1
-        },
-        {
-            "name": "Maintenance · Test the photo faces",
-            "file": "blueprints/maintenance-test-the-photo-faces.json",
-            "published_version": 1,
-            "nodes": 2
-        },
-        {
-            "name": "Test · Ditto talking heads",
-            "file": "blueprints/test-ditto-talking-heads.json",
-            "published_version": 2,
-            "nodes": 2
-        },
-        {
-            "name": "Test · Driven photo face",
-            "file": "blueprints/test-driven-photo-face.json",
-            "published_version": 1,
-            "nodes": 2
-        },
-        {
-            "name": "Test · MiniCPM-o 4.5 as the patient",
-            "file": "blueprints/test-minicpm-o-4-5-as-the-patient.json",
-            "published_version": 1,
-            "nodes": 1
-        },
-        {
-            "name": "Test · Session warm-up with the photo face",
-            "file": "blueprints/test-session-warm-up-with-the-photo-face.json",
-            "published_version": 10,
-            "nodes": 2
-        },
-        {
-            "name": "Test · worker probe",
-            "file": "blueprints/test-worker-probe.json",
-            "published_version": 1,
-            "nodes": 1
         }
     ],
     "blocks": [
         {
             "id": "ws-virtual-patient-session",
-            "version": 130,
+            "version": 160,
             "name": "Virtual patient session"
         },
         {
             "id": "ws-virtual-patient-mind-on-another-work",
-            "version": 9,
+            "version": 10,
             "name": "Virtual patient mind (on another worker)"
         },
         {
             "id": "ws-virtual-patient",
-            "version": 39,
+            "version": 48,
             "name": "Virtual patient call"
         },
         {
             "id": "ws-virtual-patient-transcript-or-log",
             "version": 4,
             "name": "Virtual patient transcript or log"
-        },
-        {
-            "id": "ws-virtual-patient-make-the-face",
-            "version": 6,
-            "name": "Virtual patient · make the face"
-        },
-        {
-            "id": "ws-virtual-patient-test-the-photo-faces",
-            "version": 11,
-            "name": "Virtual patient · test the photo faces"
-        },
-        {
-            "id": "ws-test-ditto-talking-heads",
-            "version": 6,
-            "name": "Test Ditto talking heads"
-        },
-        {
-            "id": "ws-test-the-driven-photo-face",
-            "version": 1,
-            "name": "Test the driven photo face"
-        },
-        {
-            "id": "ws-test-minicpm-o-4-5-as-the-patient",
-            "version": 3,
-            "name": "Test MiniCPM-o 4.5 as the patient"
-        },
-        {
-            "id": "ws-worker-probe-temporary",
-            "version": 1,
-            "name": "Worker probe (temporary)"
         }
     ]
 }

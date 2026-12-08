@@ -79,7 +79,7 @@
             "label": "Case (custom, or more about the chosen one)",
             "type": "prompt",
             "default": "",
-            "help": "Who the patient is, what happened, how they talk; mark with (hidden) what they reveal only with rapport"
+            "help": "Who the patient is, what happened, how they talk; mark with (hidden) what they reveal only with rapport. Starting with [[replace]] it takes the place of the chosen patient's built-in case (the call's Edit case button does this)"
         },
         {
             "key": "name",
@@ -105,10 +105,19 @@
             "default": "Photo, driven (the whole face lives)",
             "options": [
                 "Photo, driven (the whole face lives)",
-                "Photo (MuseTalk lips only)",
+                "Photo, FlashHead Lite (whole face and head, 5.5 GB of GPU)",
                 "3D avatar"
             ],
-            "help": "Driven photo: the patient's photo in avatar/photo/ with blinks, gaze, emotion and head motion (Ditto + our motion; NVIDIA GPU); MuseTalk: lips only; 3D avatar: drawn in the browser"
+            "help": "Driven photo: the patient's photo in avatar/photo/ with blinks, gaze, emotion and head motion (Ditto + our motion; about 2 GB of an NVIDIA GPU). FlashHead Lite: a video model draws the whole face and head from the voice (512 x 512; 5.5 GB of GPU memory, so on an 8 GB card the patient's mind must run"
+        },
+        {
+            "key": "emotion_strength",
+            "label": "Emotions on the face (strength)",
+            "type": "number",
+            "default": 1.6,
+            "min": 0,
+            "max": 3,
+            "help": "How strongly the mood of each reply shows on brows, eyes and mouth of the driven photo face (Ditto): 0 a neutral face, 0.8 subtle, 1.6 normal, 2.4 strong. FlashHead Lite takes its expression from the voice and ignores this"
         },
         {
             "key": "gpus",
@@ -158,9 +167,15 @@
                 "Gemma 3 4B",
                 "Gemma 4 E2B",
                 "Gemma 4 E4B",
+                "Qwen3.5 2B",
+                "Qwen3.5 0.8B",
+                "LFM2.5-VL 1.6B",
+                "LFM2.5-VL 450M",
+                "MiniCPM-V 4.7 1B",
+                "MiniCPM-V 4.7 35B-A3B",
                 "Other (Hugging Face id below)"
             ],
-            "help": "All read images. Gated models (Gemma 3) use the Hugging Face token of your profile. Auto: the largest Qwen3-VL Instruct that fits the GPU it gets"
+            "help": "All read images. Gated models (Gemma 3) use the Hugging Face token of your profile. Auto: the largest Qwen3-VL Instruct that fits the GPU it gets. Small ones for little GPU memory: Qwen3.5 0.8B, LFM2.5-VL 450M. MiniCPM-V 4.7 35B-A3B is for large cards"
         },
         {
             "key": "thinking",
@@ -174,7 +189,7 @@
             "label": "Auto-quantisation (shrink the model to fit)",
             "type": "bool",
             "default": true,
-            "help": "On: 16 bits if the model fits in the GPU memory left, else quantised while loading to 8 bits, else 4. Off: always 16 bits (best replies; a model too big then fails to load)"
+            "help": "On: 16 bits if the model fits in the GPU memory left, else shrunk while loading. Off: always 16 bits (best replies; a model too big then fails to load)"
         },
         {
             "key": "local_repo",
@@ -306,7 +321,7 @@
         {
             "id": "mind",
             "block": "ws-local-model",
-            "version": 42,
+            "version": 44,
             "title": "Patient's mind (local model)"
         },
         {
@@ -318,11 +333,17 @@
         {
             "id": "drive",
             "block": "ws-driven-photo-face",
-            "version": 21,
+            "version": 27,
             "title": "Patient's face (driven photo)"
+        },
+        {
+            "id": "flash",
+            "block": "ws-flashhead-lite-face",
+            "version": 2,
+            "title": "Patient's face (FlashHead Lite)"
         }
     ],
     "esasim": {
-        "version": 130
+        "version": 160
     }
 }

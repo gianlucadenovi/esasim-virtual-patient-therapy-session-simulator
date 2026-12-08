@@ -6,7 +6,7 @@
     "name": "1 · Therapy session (video call)",
     "description": "You and a virtual patient in a video call: your webcam and voice on one side, the patient's face and voice on the other. Transcript at the end.",
     "published_version": 20,
-    "updated": "2026-12-07 02:57:28",
+    "updated": "2026-12-08 00:53:38",
     "graph": {
         "nodes": [
             {
@@ -194,17 +194,17 @@
                     "x": 0,
                     "y": 0,
                     "w": 9,
-                    "h": 22
+                    "h": 15
                 },
                 "transcript": {
                     "x": 9,
                     "y": 0,
                     "w": 3,
-                    "h": 28
+                    "h": 21
                 },
                 "log": {
                     "x": 0,
-                    "y": 22,
+                    "y": 15,
                     "w": 9,
                     "h": 6
                 }
